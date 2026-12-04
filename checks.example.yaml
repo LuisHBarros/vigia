@@ -1,0 +1,13 @@
+# Static checks. Point VIGIA_CHECKS_FILE at a copy of this file.
+# type: http (target is a URL) or tcp (target is host:port)
+# interval defaults to 1m, timeout to 10s.
+checks:
+  - name: luisbarros.dev
+    type: http
+    target: https://luisbarros.dev
+
+  - name: k3s-api
+    type: tcp
+    target: 127.0.0.1:6443
+    interval: 30s
+    timeout: 2s

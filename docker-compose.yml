@@ -1,0 +1,42 @@
+# Configuration comes from .env (copy .env.example). Compose reads .env automatically.
+name: vigia
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vigia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (cp .env.example .env)}
+      POSTGRES_DB: ${POSTGRES_DB:-vigia}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432" # exposed so `make migrate` can reach it from the host
+    volumes:
+      - pgdata:/var/lib/postgresql # Postgres 18+ images keep data under a versioned subdir here
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  vigia:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Overrides the host-side VIGIA_DB_URL from .env: inside the network, Postgres is `postgres:5432`.
+      VIGIA_DB_URL: postgres://${POSTGRES_USER:-vigia}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-vigia}?sslmode=disable
+      VIGIA_HTTP_ADDR: ":8080"
+    ports:
+      - "${VIGIA_PORT:-8080}:8080"
+
+volumes:
+  pgdata:
