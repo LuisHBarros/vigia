@@ -1,0 +1,71 @@
+# golangci-lint v2 config. Run with `make lint`; version pinned in mise.toml and ci.yml.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  # standard = errcheck, govet, ineffassign, staticcheck, unused
+  default: standard
+  enable:
+    - revive # style and naming (successor to golint)
+    - gosec # security: weak crypto, unbounded reads, file permissions, ...
+
+  settings:
+    errcheck:
+      check-type-assertions: true # `v := x.(T)` without `, ok` panics at runtime
+
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment # struct field order for padding; readability matters more here
+      settings:
+        shadow:
+          strict: false # allow the idiomatic `if err := ...; err != nil`
+
+    revive:
+      rules:
+        - name: exported # exported identifiers need doc comments
+        - name: package-comments
+        - name: var-naming
+        - name: receiver-naming
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: errorf
+        - name: context-as-argument # ctx must be the first parameter
+        - name: context-keys-type
+        - name: unexported-return
+        - name: indent-error-flow
+        - name: superfluous-else
+        - name: unreachable-code
+        - name: unused-parameter
+        - name: redefines-builtin-id
+        - name: time-naming
+        - name: increment-decrement
+        - name: range
+        - name: blank-imports
+        - name: dot-imports
+
+  exclusions:
+    generated: lax # skip sqlc and protobuf output ("Code generated ... DO NOT EDIT")
+    presets:
+      - std-error-handling # e.g. unchecked Close() on deferred calls
+    rules:
+      # Tests use fixed inputs and throwaway files; gosec findings there are noise.
+      - path: _test\.go
+        linters: [gosec]
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    gofmt:
+      simplify: true
+      rewrite-rules:
+        - pattern: "interface{}"
+          replacement: "any"
+    goimports:
+      local-prefixes:
+        - github.com/LuisHBarros/vigia # group this module's imports last
